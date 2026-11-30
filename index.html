@@ -46,6 +46,7 @@ h3{font:italic 800 17px 'Barlow Condensed';text-transform:uppercase;margin:0;col
 .panel .hd .crest{width:64px;height:64px}
 .badge{flex:none;width:30px;height:30px;border-radius:50%;background:var(--d);border:1.5px solid var(--c);display:grid;place-items:center;font:800 11px 'Barlow Condensed';color:var(--l)}
 .sc{font:italic 800 26px 'Barlow Condensed';min-width:70px;text-align:center}
+.provt{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:9px;font:600 11px Barlow;background:#fff3cd;color:#7a5b00;vertical-align:middle}
 .sc.pend{font-size:17px;color:var(--mut);font-style:normal;font-family:Barlow;font-weight:600}
 .det{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px;font-size:13px;line-height:1.55;border-top:1px solid var(--line);padding-top:9px}.det .a{text-align:right}.det .mu{color:var(--mut)}
 .tc{display:inline-block;width:10px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:6px;transform:rotate(8deg)}.tc.y{background:#FFD12E}.tc.r{background:#E8263A}
@@ -476,7 +477,7 @@ function vPos(){
 
 /* ===== Ficha de equipo: estadísticas ===== */
 function teamGoals(id){const d=D(),P={},add=(n,c)=>{const k=pk(n);P[k]=P[k]||{n,c:0};P[k].c+=c};
-  const gb=d.goleadores||{},hg=+gb.hasta||0;(gb.rows||[]).filter(r=>r[1]===id).forEach(r=>add(r[0],+r[2]||0));
+  const gb=d.goleadores||{},hg=+gb.hasta||0;(gb.rows||[]).filter(r=>r[1]===id).forEach(r=>add(r[0],+((ADMIN&&r[3]!=null)?r[3]:r[2])||0));
   {const bk=new Set((gb.rows||[]).map(r=>pk(r[0])));d.matches.filter(m=>fnumM(m)<=hg).forEach(m=>['h','a'].forEach(k=>{if(m[k]!==id)return;((m.gol||{})[k]||[]).forEach(n=>{n=String(n).replace(/^\s*\d+'\s*/,'');if(!bk.has(pk(n)))add(n,1)})}))}
   d.matches.filter(m=>fnumM(m)>hg).forEach(m=>['h','a'].forEach(k=>{if(m[k]!==id)return;((m.gol||{})[k]||[]).forEach(n=>add(String(n).replace(/^\s*\d+'\s*/,''),1))}));
   return Object.values(P).filter(x=>x.c>0).sort((a,b)=>b.c-a.c||a.n.localeCompare(b.n))}
@@ -538,13 +539,13 @@ function vGol(){
   const d=D(),P={};
   const add=(n,e,c,src)=>{const k=pk(n);P[k]=P[k]||{n,e,m:0,p:0};if(!P[k].e&&e)P[k].e=e;P[k][src]+=c};
   const gb=d.goleadores||{},hg=+gb.hasta||0;
-  (gb.rows||[]).forEach(r=>add(r[0],r[1],+r[2]||0,'p'));
+  (gb.rows||[]).forEach(r=>{const pv=ADMIN&&r[3]!=null;add(r[0],r[1],+(pv?r[3]:r[2])||0,'p');if(pv)P[pk(r[0])].prov=+r[2]||0});
   {const bk=new Set((gb.rows||[]).map(r=>pk(r[0])));d.matches.filter(m=>fnumM(m)<=hg).forEach(m=>['h','a'].forEach(k=>((m.gol||{})[k]||[]).forEach(n=>{const nn=String(n).replace(/^\s*\d+'\s*/,'');if(!bk.has(pk(nn)))add(nn,m[k],1,'m')})))}
   d.matches.filter(m=>fnumM(m)>hg).forEach(m=>['h','a'].forEach(k=>((m.gol||{})[k]||[]).forEach(n=>add(String(n).replace(/^\s*\d+'\s*/,''),m[k],1,'m'))));
   const L=Object.values(P).map(x=>({...x,g:x.m+x.p})).filter(x=>x.g>0&&inZg(x.e)).sort((a,b)=>b.g-a.g||canon(pk(a.n)).localeCompare(canon(pk(b.n))));
   if(!L.length)return zgChips()+'<div class="fempty">Todavía no hay goleadores.</div>';
   let pos=0,last=null;
-  return zgChips()+`<table><tr><th>#</th><th class="eq">Jugador</th><th class="eq">Equipo</th><th>Goles</th></tr>${L.map((x,i)=>{if(x.g!==last){pos=i+1;last=x.g}return `<tr><td>${pos}</td><td class="eq">${plink(x.n)}</td><td class="eq" data-team="${x.e}">${esc(tm(x.e).n)}</td><td class="pts">${x.g}</td></tr>`}).join('')}</table>`;
+  return zgChips()+`<table><tr><th>#</th><th class="eq">Jugador</th><th class="eq">Equipo</th><th>Goles</th></tr>${L.map((x,i)=>{if(x.g!==last){pos=i+1;last=x.g}return `<tr><td>${pos}</td><td class="eq">${plink(x.n)}${x.prov!=null?`<span class="provt">pendiente · confirmado: ${x.prov}</span>`:''}</td><td class="eq" data-team="${x.e}">${esc(tm(x.e).n)}</td><td class="pts">${x.g}</td></tr>`}).join('')}</table>`;
 }
 function vFalta(){
   const d=D();
