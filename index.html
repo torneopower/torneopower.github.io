@@ -107,6 +107,13 @@ body.cal{--c:#5d6b75;--d:#1b2328;--a:#c9d3d9}
 .ev.done{opacity:.55}
 .ev small{display:block;font-weight:500;opacity:.9}
 .clist{margin-top:16px}
+.clist>div.cw{background:var(--line);font:italic 800 13px 'Barlow Condensed';text-transform:uppercase;letter-spacing:.02em;padding:6px 14px;color:var(--mut)}
+.clist>div.ce{display:grid;grid-template-columns:4px 1fr;gap:0 10px;justify-content:start}
+.clist .ce>i{grid-row:1/3;border-radius:2px}.clist .ce>i.p7{background:#1F8EA3}.clist .ce>i.p11{background:#6E9F1E}.clist .ce>i.fem{background:#C02A7B}
+.clist .ce>i.est{background:none;border-left:2px dashed #9aa}.clist .ce>i.est.p7{border-color:#1F8EA3}.clist .ce>i.est.p11{border-color:#6E9F1E}.clist .ce>i.est.fem{border-color:#C02A7B}
+.clist .ce>b{white-space:normal;margin:0;font-weight:600}
+.clist .ce>span{text-align:left;color:var(--mut);font-size:14px}
+.clist .ce .tg{display:inline-block;font-size:11px;padding:0 6px;border-radius:9px;margin-right:6px;border:1px solid var(--line)}
 .pl{cursor:pointer;border-bottom:1px dotted var(--mut)}.pl:hover{color:var(--a);border-color:var(--a)}
 .eqf{text-align:center;font-size:14px}.eqf b{color:var(--a);cursor:pointer}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}.stats div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;display:block}.stats b{display:block;font:italic 800 28px 'Barlow Condensed'}.stats span{font-size:11px;color:var(--mut)}
@@ -254,6 +261,9 @@ html:not(.dark) .m2 .dw{border:1px solid var(--line)}
 .m2 .gg .l .go{justify-content:flex-end}
 .m2 .gg .go:before{content:'';width:9px;height:9px;border-radius:50%;flex:none;background:radial-gradient(circle,var(--bg) 0 28%,transparent 30%),#8a99a3}
 .m2 .gg .l .go:before{order:2}
+.m2 .gg .l .go .min{order:-1}
+.m2 .gg .go .min{flex:none}
+.m2 .gg .go .pl,.m2 .dw .det .cr .pl{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .m2 .gg .go .pl{color:var(--tx);font-weight:500}
 .m2 .dw{background:transparent!important;border:0!important;border-top:1px dashed var(--line)!important;border-radius:0!important;margin:10px 0 0!important;padding:10px 0 2px!important}
 .m2 .dw .det>div{font-size:11.5px;line-height:1.6}
@@ -476,15 +486,18 @@ function vPos(){
 }
 
 /* ===== Ficha de equipo: estadísticas ===== */
-function teamGoals(id){const d=D(),P={},add=(n,c)=>{const k=pk(n);P[k]=P[k]||{n,c:0};P[k].c+=c};
-  const gb=d.goleadores||{},hg=+gb.hasta||0;(gb.rows||[]).filter(r=>r[1]===id).forEach(r=>add(r[0],+((ADMIN&&r[3]!=null)?r[3]:r[2])||0));
-  {const bk=new Set((gb.rows||[]).map(r=>pk(r[0])));d.matches.filter(m=>fnumM(m)<=hg).forEach(m=>['h','a'].forEach(k=>{if(m[k]!==id)return;((m.gol||{})[k]||[]).forEach(n=>{n=String(n).replace(/^\s*\d+'\s*/,'');if(!bk.has(pk(n)))add(n,1)})}))}
-  d.matches.filter(m=>fnumM(m)>hg).forEach(m=>['h','a'].forEach(k=>{if(m[k]!==id)return;((m.gol||{})[k]||[]).forEach(n=>add(String(n).replace(/^\s*\d+'\s*/,''),1))}));
-  return Object.values(P).filter(x=>x.c>0).sort((a,b)=>b.c-a.c||a.n.localeCompare(b.n))}
-function teamYellows(id){const d=D(),P={},ab=d.amarillasAcum||{},ha=+ab.hasta||0,add=(n,c)=>{const k=pk(n);P[k]=P[k]||{n,c:0};P[k].c+=c};
-  (ab.rows||[]).filter(r=>r[1]===id).forEach(r=>add(r[0],+r[2]||0));
-  d.matches.filter(m=>fnumM(m)>ha).forEach(m=>['h','a'].forEach(k=>{if(m[k]!==id)return;((m.tar||{})[k]||[]).forEach(([n,c])=>{if(c!=='R')add(n,1)})}));
-  return Object.values(P).filter(x=>x.c>0).sort((a,b)=>b.c-a.c||a.n.localeCompare(b.n))}
+/* ===== Una sola cuenta de goles y amarillas: la usan goleadores, equipos, jugador y tarjetas ===== */
+function golesMap(d){const P={},add=(n,e,c,pv)=>{n=String(n).replace(/^\s*\d+'\s*/,'');const k=pk(n);P[k]=P[k]||{n,e,c:0};if(!P[k].e&&e)P[k].e=e;P[k].c+=c;if(pv!=null)P[k].prov=pv};
+  const gb=d.goleadores||{},hg=+gb.hasta||0,bk=new Set((gb.rows||[]).map(r=>pk(r[0])));
+  (gb.rows||[]).forEach(r=>{const pv=ADMIN&&r[3]!=null;add(r[0],r[1],+(pv?r[3]:r[2])||0,pv?(+r[2]||0):null)});
+  d.matches.forEach(m=>['h','a'].forEach(k=>((m.gol||{})[k]||[]).forEach(n=>{if(fnumM(m)<=hg&&bk.has(pk(String(n).replace(/^\s*\d+'\s*/,''))))return;add(n,m[k],1)})));
+  return P}
+function amarMap(d){const P={},ab=d.amarillasAcum||{},ha=+ab.hasta||0,add=(n,e,c)=>{const k=pk(n);P[k]=P[k]||{n,e,c:0};if(!P[k].e&&e)P[k].e=e;P[k].c+=c};
+  (ab.rows||[]).forEach(r=>add(r[0],r[1],+r[2]||0));
+  d.matches.filter(m=>fnumM(m)>ha).forEach(m=>['h','a'].forEach(k=>((m.tar||{})[k]||[]).forEach(([n,c])=>{if(c!=='R')add(n,m[k],1)})));
+  return P}
+function teamGoals(id){return Object.values(golesMap(D())).filter(x=>x.e===id&&x.c>0).sort((a,b)=>b.c-a.c||a.n.localeCompare(b.n))}
+function teamYellows(id){return Object.values(amarMap(D())).filter(x=>x.e===id&&x.c>0).sort((a,b)=>b.c-a.c||a.n.localeCompare(b.n))}
 function teamReds(id){const d=D(),out=[],seen=new Set();
   (d.sanciones||[]).filter(x=>x.eq===id&&!x.rest).forEach(x=>{seen.add(pk(x.n)+'|'+(x.fecha||x.fn));out.push({n:x.n,f:x.fecha||('Fecha '+x.fn),det:x.det||''})});
   d.matches.forEach(m=>['h','a'].forEach(k=>{if(m[k]!==id)return;((m.tar||{})[k]||[]).forEach(([n,c])=>{if(c!=='R')return;const key=pk(n)+'|'+m.f;if(!seen.has(key)){seen.add(key);out.push({n,f:m.f,det:''})}})}));
@@ -536,13 +549,8 @@ function vEquipos(){
 }
 function fnumM(m){const r=String(m.f||'').match(/(\d+)/);return r?+r[1]:0}
 function vGol(){
-  const d=D(),P={};
-  const add=(n,e,c,src)=>{const k=pk(n);P[k]=P[k]||{n,e,m:0,p:0};if(!P[k].e&&e)P[k].e=e;P[k][src]+=c};
-  const gb=d.goleadores||{},hg=+gb.hasta||0;
-  (gb.rows||[]).forEach(r=>{const pv=ADMIN&&r[3]!=null;add(r[0],r[1],+(pv?r[3]:r[2])||0,'p');if(pv)P[pk(r[0])].prov=+r[2]||0});
-  {const bk=new Set((gb.rows||[]).map(r=>pk(r[0])));d.matches.filter(m=>fnumM(m)<=hg).forEach(m=>['h','a'].forEach(k=>((m.gol||{})[k]||[]).forEach(n=>{const nn=String(n).replace(/^\s*\d+'\s*/,'');if(!bk.has(pk(nn)))add(nn,m[k],1,'m')})))}
-  d.matches.filter(m=>fnumM(m)>hg).forEach(m=>['h','a'].forEach(k=>((m.gol||{})[k]||[]).forEach(n=>add(String(n).replace(/^\s*\d+'\s*/,''),m[k],1,'m'))));
-  const L=Object.values(P).map(x=>({...x,g:x.m+x.p})).filter(x=>x.g>0&&inZg(x.e)).sort((a,b)=>b.g-a.g||canon(pk(a.n)).localeCompare(canon(pk(b.n))));
+  const d=D(),P=golesMap(d);
+  const L=Object.values(P).map(x=>({...x,g:x.c})).filter(x=>x.g>0&&inZg(x.e)).sort((a,b)=>b.g-a.g||canon(pk(a.n)).localeCompare(canon(pk(b.n))));
   if(!L.length)return zgChips()+'<div class="fempty">Todavía no hay goleadores.</div>';
   let pos=0,last=null;
   return zgChips()+`<table><tr><th>#</th><th class="eq">Jugador</th><th class="eq">Equipo</th><th>Goles</th></tr>${L.map((x,i)=>{if(x.g!==last){pos=i+1;last=x.g}return `<tr><td>${pos}</td><td class="eq">${plink(x.n)}${x.prov!=null?`<span class="provt">pendiente · confirmado: ${x.prov}</span>`:''}</td><td class="eq" data-team="${x.e}">${esc(tm(x.e).n)}</td><td class="pts">${x.g}</td></tr>`}).join('')}</table>`;
@@ -579,8 +587,10 @@ function vCal(){
   h+='</div>';
   const mes=CAL.filter(e=>e.d.startsWith(y+'-'+String(m+1).padStart(2,'0'))).sort((a,b)=>a.d.localeCompare(b.d));
   const DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
-  const tag={conf:'',exc:'Excepción de día',est:'Día fijo · a confirmar',jug:'Jugado'};
-  h+=`<div class="list clist">${mes.map(e=>{const d=new Date(e.d+'T12:00');return `<div data-goto="${e.t}|${e.d}|${esc(e.f)}" style="cursor:pointer"><b>${DIAS[d.getDay()]} ${d.getDate()}/${d.getMonth()+1} · ${name[e.t]} · ${esc(e.f)}</b><span style="text-align:right">${tag[e.k]?tag[e.k]+'<br>':''}${esc(e.x)}</span></div>`}).join('')||'<div><span>Sin fechas cargadas este mes.</span></div>'}</div>
+  const tag={conf:'Confirmado',exc:'Día especial',est:'A confirmar',jug:'Jugado'};
+  const lun=x=>{const d=new Date(x+'T12:00');d.setDate(d.getDate()-(d.getDay()+6)%7);return d};let lw='';
+  h+=`<div class="list clist">${mes.map(e=>{const d=new Date(e.d+'T12:00'),w=lun(e.d),wk=w.getDate()+'/'+(w.getMonth()+1);let sep='';if(wk!==lw){lw=wk;sep=`<div class="cw">Semana del lunes ${wk}</div>`}
+    return sep+`<div class="ce" data-goto="${e.t}|${e.d}|${esc(e.f)}" style="cursor:pointer"><i class="${e.t} ${e.k==='est'?'est '+e.t:''}"></i><b>${DIAS[d.getDay()]} ${d.getDate()}/${d.getMonth()+1} · ${name[e.t]} · ${esc(e.f)}</b><span>${tag[e.k]?`<span class="tg">${tag[e.k]}</span>`:''}${esc(e.x)}</span></div>`}).join('')||'<div><span>Sin fechas cargadas este mes.</span></div>'}</div>
   <div class="src">Con borde punteado: días a confirmar.</div>`;
   return h;
 }
@@ -616,8 +626,8 @@ function vJugador(key){
   const tc=(n,c)=>Array.from({length:n},()=>`<span class="tc ${c}"></span>`).join('');
   const crestOf=()=>{for(const [t,id] of TID){const k=(CMAP[t]||{})[id]||(t==='p7'?id:null);if(k&&CR[k])return CR[k]}return null};
   const cimg=crestOf();
-  const Gt=Math.max(G,gl.reduce((t,x)=>t+(+x.n||0),0));
-  const st4=[[Gt,'Goles'],[A,'Amarillas'],[R,'Rojas'],[M,'Figura']];
+  const Gt=T.reduce((t,tt)=>t+((golesMap(DATA[tt])[key]||{}).c||0),0),At=T.reduce((t,tt)=>t+((amarMap(DATA[tt])[key]||{}).c||0),0);
+  const st4=[[Gt,'Goles'],[Math.max(A,At),'Amarillas'],[R,'Rojas'],[M,'Figura']];
   let h=`<button class="back" data-plback>← Volver</button><div class="pf"><div class="pfh">${cimg?`<img class="pfc" src="${cimg}" alt="">`:`<span class="badge">${esc(ini(name))}</span>`}<div><div class="pfn">${esc(name)}</div><div class="pfw">${esc(where.join(' / '))}</div></div></div>
   <div class="pfs">${st4.map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('')}</div></div>`;
   if(parts.length)h+=`<div class="pft">Partidos</div><div class="pfl">${parts.map(p=>`<div><div><div class="a">${esc(p.f)} · ${p.eq?'vs '+esc(p.riv):esc(p.riv)}</div><div class="b">${esc(DATA[p.t].name)}${p.res?' · '+p.res:''}</div></div><div class="ic">${'<i class="gl"></i>'.repeat(p.g)}${tc(p.ya,'y')}${tc(p.ro,'r')}${p.mvp?'★':''}</div></div>`).join('')}</div>`;
@@ -654,9 +664,8 @@ function vTar(){
   h+=`<div style="height:18px"></div><div class="fh2"><b>Rojas del torneo</b><span>${R.length}</span></div>`;
   h+=R.length?R.map(x=>`<div class="sx"><span class="tc r"></span><div class="sxn">${plink(x.n)}<small>${x.eq?esc(tm(x.eq).n)+' · ':''}${esc(x.fecha||('Fecha '+x.fn))} · ${x.fechas} fecha${x.fechas>1?'s':''} · ${esc(x.det)}${susp(x)?' · '+esc(susp(x).replace(/^.*· /,'')):''}</small></div></div>`).join(''):'<div class="fempty">No hay rojas en el torneo.</div>';
   // Amarillas por equipo (acumuladas)
-  const T2={},ab=d.amarillasAcum||{},ha=+ab.hasta||0;
-  (ab.rows||[]).forEach(([n,e,c])=>{T2[e]=T2[e]||{};const q=pk(n);T2[e][q]=T2[e][q]||{n,c:0};T2[e][q].c+=(+c||0)});
-  d.matches.filter(m=>fnumM(m)>ha).forEach(m=>['h','a'].forEach(k=>((m.tar||{})[k]||[]).forEach(([n,c])=>{if(c==='R')return;const e=m[k];T2[e]=T2[e]||{};const q=pk(n);T2[e][q]=T2[e][q]||{n,c:0};T2[e][q].c++})));
+  const T2={},ab=d.amarillasAcum||{};
+  Object.entries(amarMap(d)).forEach(([q,x])=>{if(!x.c)return;T2[x.e]=T2[x.e]||{};T2[x.e][q]={n:x.n,c:x.c}});
   const eqs=Object.keys(T2).filter(inZg).sort((a,b)=>tm(a).n.localeCompare(tm(b).n));
   h+=`<div style="height:18px"></div><div class="fh2"><b>Amarillas por equipo</b><span>${ADMIN&&ab.hasta?esc(ab.src||'')+' + fechas siguientes':'Acumuladas en el torneo'}</span></div>`;
   if(!eqs.length)h+='<div class="fempty">Todavía no hay amarillas.</div>';
@@ -664,6 +673,14 @@ function vTar(){
     return `<div class="ye"><div class="yeh" data-team="${e}">${badge(T.n,T.id)}<b>${esc(T.n)}</b></div>${ps.map(p=>`<div class="yr">${plink(p.n)}<span class="ycs">${'<span class="tc y"></span>'.repeat(p.c)}<i>${p.c}</i></span></div>`).join('')}</div>`}).join('');
   return h;
 }
+/* Nombres largos: si no entran en un renglón, los nombres del medio van con inicial (Eduardo D. Carabajal) */
+function abrev(n){const w=n.split(/\s+/);if(w.length<3)return n;return [w[0],...w.slice(1,-1).map(x=>/^(de|del|la|las|los)$/i.test(x)?x:x[0].toUpperCase()+'.'),w[w.length-1]].join(' ')}
+let FMO=null;
+function fitNames(){document.querySelectorAll('#main .m2 .gg .go .pl,#main .m2 .dw .det .cr .pl').forEach(el=>{if(!el.dataset.full)el.dataset.full=el.textContent;const f=el.dataset.full;if(el.textContent!==f)el.textContent=f;el.removeAttribute('title');if(!el.clientWidth)return;
+  const rg=document.createRange();rg.selectNodeContents(el);if(rg.getBoundingClientRect().width>el.getBoundingClientRect().width+0.01){el.textContent=abrev(f);el.title=f}});if(FMO)FMO.takeRecords()}
+{let fq=0;const fl=()=>{if(fq)return;fq=requestAnimationFrame(()=>{fq=0;fitNames()})};
+  FMO=new MutationObserver(fl);FMO.observe(document.getElementById('main')||document.body,{childList:true,subtree:true});
+  window.addEventListener('resize',fl);document.addEventListener('toggle',fl,true);if(document.fonts)document.fonts.ready.then(fl)}
 document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('fecha')){st.open=st.open||{};st.open[st.t+'|'+d.dataset.k]=d.open}},true);
 let ADMIN=false;
 try{claude.use('user').then(u=>u?u.isOwner():false).then(o=>{ADMIN=!!o&&!CONFIG.publico;document.documentElement.classList.toggle('admin',ADMIN);render()}).catch(()=>{})}catch(e){}
