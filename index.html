@@ -754,12 +754,12 @@ function matchCard(m){
   const cc=cardsOnly(m);if(cc)pub.push(cc);
   if(p&&m.mvp&&!/^no /i.test(m.mvp))pub.push(`<div class="mvp">⭐ Jugador/a del partido: ${plink(m.mvp)}</div>`);
   else if(p&&!m.mvp&&!m.wo)adm.push('<div class="mvp adm">⭐ Jugador/a del partido: <i>falta</i></div>');
-  if(m.wo)pub.push(`<div class="mini"><b>No se jugó · W.O.</b><br>${esc(String(m.note||'').replace(/^W\.O\.:\s*/,''))}${m.note?'. ':''}Se dio por ganado, por eso no tiene goles, tarjetas ni jugador/a del partido.</div>`);
+  if(m.wo&&m.susp)pub.push(`<div class="mini"><b>Partido suspendido</b><br>Se dio por ganado, por eso no tiene goles, tarjetas ni jugador/a del partido.</div>`);else if(m.wo)pub.push(`<div class="mini"><b>No se jugó · W.O.</b><br>${esc(String(m.note||'').replace(/^W\.O\.:\s*/,''))}${m.note?'. ':''}Se dio por ganado, por eso no tiene goles, tarjetas ni jugador/a del partido.</div>`);
   if(m.arb)pub.push(`<div class="mini">Árbitro: ${esc(m.arb)}</div>`);
   if(m.note&&!m.wo)adm.push(`<div class="note">⚠ ${esc(m.note)}</div>`);
   if(m.src)adm.push(`<div class="src">${esc(m.src)}</div>`);
   const has=pub.length||(ADMIN&&adm.length);
-  const center=p?`<div class="n">${m.gh} - ${m.ga}</div><small>${m.wo?'W.O.':'Final'}</small>`:'<div class="n vs">VS</div>';
+  const center=p?`<div class="n">${m.gh} - ${m.ga}</div><small>${m.susp?'Suspendido':m.wo?'W.O.':'Final'}</small>`:'<div class="n vs">VS</div>';
   const gh=p?gols(g.h):'',ga=p?gols(g.a):'';
   const cnt=k=>{const t=(m.tar||{})[k]||[],r=t.filter(x=>x[1]==='R').length,y=t.length-r;return `<div class="cs">${'<i class="y"></i>'.repeat(y)}${'<i></i>'.repeat(r)}</div>`};
   const gl=gh||ga?`<div class="gg"><div></div><div class="l">${gh}</div><div></div><div>${ga}</div><div></div></div>`:'';
