@@ -470,7 +470,7 @@ function computeTable(ids){
   const d=D(),r={};ids.forEach(i=>r[i]={id:i,pj:0,g:0,e:0,p:0,gf:0,gc:0});
   d.matches.filter(played).forEach(m=>{if(!r[m.h]||!r[m.a])return;const H=r[m.h],A=r[m.a];H.pj++;A.pj++;H.gf+=m.gh;H.gc+=m.ga;A.gf+=m.ga;A.gc+=m.gh;
     if(m.gh>m.ga){H.g++;A.p++}else if(m.gh<m.ga){A.g++;H.p++}else{H.e++;A.e++}});
-  const dq=d.descalificados||[];dq.forEach(i=>{if(r[i])Object.assign(r[i],{pj:0,g:0,e:0,p:0,gf:0,gc:0,dq:true})});
+  const dq=(d.descalificados||[]).concat(d.bajas||[]);dq.forEach(i=>{if(r[i])Object.assign(r[i],{pj:0,g:0,e:0,p:0,gf:0,gc:0,dq:true,baja:(d.bajas||[]).includes(i)})});
   return Object.values(r).map(x=>({...x,pts:x.g*3+x.e,dg:x.gf-x.gc})).sort((a,b)=>(a.dq?1:0)-(b.dq?1:0)||b.pts-a.pts||b.dg-a.dg||b.gf-a.gf||((D().orden||[]).indexOf(a.id)-(D().orden||[]).indexOf(b.id))||tm(a.id).n.localeCompare(tm(b.id).n));
 }
 function vPos(){
@@ -479,7 +479,7 @@ function vPos(){
   if(d.zonas){h+=`<div class="sub">${zoneChips()}</div>`;ids=d.teams.filter(t=>t[2]===st.z).map(t=>t[0])}
   const rows=computeTable(ids);
   const jugados=rows.some(r=>r.pj>0);
-  h+=`<table><tr><th>#</th><th class="eq">Equipo</th><th>PTS</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th></tr>${rows.map((r,i)=>`<tr class="${i<4&&jugados&&d.zonas?'top':''}"><td>${i+1}</td><td class="eq" data-team="${r.id}">${esc(tm(r.id).n)}${r.dq?' <small style="color:var(--warn)">(descalificado)</small>':''}</td><td class="pts">${r.pts}</td><td>${r.pj}</td><td>${r.g}</td><td>${r.e}</td><td>${r.p}</td><td>${r.gf}</td><td>${r.gc}</td><td>${r.dg>0?'+':''}${r.dg}</td></tr>`).join('')}</table>`;
+  h+=`<table><tr><th>#</th><th class="eq">Equipo</th><th>PTS</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th></tr>${rows.map((r,i)=>`<tr class="${i<4&&jugados&&d.zonas&&!r.dq?'top':''}"${r.dq?' style="opacity:.45"':''}><td>${i+1}</td><td class="eq" data-team="${r.id}">${esc(tm(r.id).n)}${r.dq?` <small>(${r.baja?'baja':'descalificado'})</small>`:''}</td><td class="pts">${r.pts}</td><td>${r.pj}</td><td>${r.g}</td><td>${r.e}</td><td>${r.p}</td><td>${r.gf}</td><td>${r.gc}</td><td>${r.dg>0?'+':''}${r.dg}</td></tr>`).join('')}</table>`;
   h+=`<div class="src">${jugados?'Se calcula sola con los resultados cargados':'Todavía no hay partidos jugados: orden alfabético'}${d.zonas?'. Los 4 primeros clasifican directo a octavos':''}.</div>`+(d.zonas?'<div class="clasif">Los 4 primeros de cada grupo clasifican directo a octavos</div>':'');
   if(d.zonaNota)h+=`<div class="note">⚠ ${esc(d.zonaNota)}</div>`;
   return h;
