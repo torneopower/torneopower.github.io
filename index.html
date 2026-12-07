@@ -404,7 +404,7 @@ let st={t:'inicio',v:'fixture',f:'todos',z:'A',team:null};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const D=()=>DATA[st.t];
-const tm=id=>{const r=D().teams.find(x=>x[0]===id);return r?{id:r[0],n:r[1],z:r[2]}:{id,n:id}};
+const tm=id=>{const r=D().teams.find(x=>x[0]===id);if(r)return{id:r[0],n:r[1],z:r[2]};const x=(D().exTeams||{})[id];return x?{id,n:x.n,z:x.z,ex:1}:{id,n:id}};
 const ini=n=>n.replace(/^(Esp\.|Coop\.|Las?|Los|El|FC)\s+/i,'').split(/\s+/).filter(w=>w.length>1&&!/^(del|de|la|las|los|el|f\.?c\.?)$/i.test(w)).slice(0,2).map(w=>w[0]).join('').toUpperCase()||n.slice(0,2).toUpperCase();
 let CR={};
 const CMAP={p7:{},p11:{pasco:'p11_pasco',bandatiti:'p11_bandatiti',rejunte:'p11_rejunte',embajadores:'p11_embajadores',galacticos:'p11_galacticos',notables:'p11_notables',buscas:'p11_buscas',donluis:'p11_donluis',toreros:'p11_toreros',verdaderos:'p11_arroyo',potrero:'p11_potrero',camioneros:'p11_camioneros'},fem:{tigre:'fem_tigre',mamis:'fem_mamis',rojo:'fem_rojo',talento:'fem_talento',reynass:'fem_reynass',gladiadoras:'fem_gladiadoras',tiempo3:'fem_tiempo3',almabrava:'fem_almabrava'}};
@@ -552,8 +552,9 @@ function vGol(){
   const d=D(),P=golesMap(d);
   const L=Object.values(P).map(x=>({...x,g:x.c})).filter(x=>x.g>0&&inZg(x.e)).sort((a,b)=>b.g-a.g||canon(pk(a.n)).localeCompare(canon(pk(b.n))));
   if(!L.length)return zgChips()+'<div class="fempty">Todavía no hay goleadores.</div>';
-  let pos=0,last=null;
-  return zgChips()+`<table><tr><th>#</th><th class="eq">Jugador</th><th class="eq">Equipo</th><th>Goles</th></tr>${L.map((x,i)=>{if(x.g!==last){pos=i+1;last=x.g}return `<tr><td>${pos}</td><td class="eq">${plink(x.n)}${x.prov!=null?`<span class="provt">pendiente · confirmado: ${x.prov}</span>`:''}</td><td class="eq" data-team="${x.e}">${esc(tm(x.e).n)}</td><td class="pts">${x.g}</td></tr>`}).join('')}</table>`;
+  let pos=0,last=null,exN=0;
+  const tb=`<table><tr><th>#</th><th class="eq">Jugador</th><th class="eq">Equipo</th><th>Goles</th></tr>${L.map((x,i)=>{if(x.g!==last){pos=i+1;last=x.g}return `<tr><td>${pos}</td><td class="eq">${plink(x.n)}${x.prov!=null?`<span class="provt">pendiente · confirmado: ${x.prov}</span>`:''}</td><td class="eq" data-team="${x.e}">${(()=>{const k=pk(x.n),R=d.rosters||{},cur=Object.keys(R).find(id=>R[id].p.some(p=>pk(p)===k));if(cur&&cur!==x.e){exN++;return esc(tm(cur).n)+' <small class="exm">*</small>'}if(!cur&&R[x.e])return esc(tm(x.e).n)+' <small class="exm">(ex)</small>';return esc(tm(x.e).n)})()}</td><td class="pts">${x.g}</td></tr>`}).join('')}</table>`;
+  return zgChips()+tb+(exN?'<div class="src" style="text-align:left;margin-top:8px"><span class="exm">*</span> Tiene goles con otro equipo (el detalle está en su perfil).</div>':'');
 }
 function vFalta(){
   const d=D();
@@ -615,13 +616,14 @@ function vJugador(key){
         if(!g.length&&!c.length)return;
         g.forEach(add);c.forEach(x=>add(x[0]));addW(t,tn(m[s]));
         const ya=c.filter(x=>x[1]!=='R').length,ro=c.length-ya;G+=g.length;A+=ya;R+=ro;
-        parts.push({t,f:m.f,eq:tn(m[s]),riv:tn(s==='h'?m.a:m.h),res:played(m)?(s==='h'?m.gh+'-'+m.ga:m.ga+'-'+m.gh):'',g:g.length,ya,ro})});
+        parts.push({t,f:m.f,eq:tn(m[s+'x']||m[s]),riv:tn(s==='h'?(m.ax||m.a):(m.hx||m.h)),res:played(m)?(s==='h'?m.gh+'-'+m.ga:m.ga+'-'+m.gh):'',g:g.length,ya,ro})});
       if(m.mvp&&!/^no /i.test(m.mvp)&&pk(m.mvp)===key){M++;add(m.mvp);parts.push({t,f:m.f,eq:'',riv:tn(m.h)+' vs '+tn(m.a),res:'',g:0,ya:0,ro:0,mvp:1})}
     });
     (d.sanciones||[]).forEach(x=>{if(pk(x.n)===key){add(x.n);if(x.eq)addW(t,tn(x.eq));sanc.push({...x,t})}});
     ((d.amarillasAcum||{}).rows||[]).forEach(r=>{if(pk(r[0])===key){add(r[0]);addW(t,tn(r[1]));acum.push({t,eq:tn(r[1]),n:r[2],src:d.amarillasAcum.src})}});
     ((d.goleadores||{}).rows||[]).forEach(r=>{if(pk(r[0])===key){add(r[0]);addW(t,tn(r[1]));gl.push({t,eq:tn(r[1]),n:r[2],src:d.goleadores.src})}});
   });
+  const isEx=p=>{const r=DATA[p.t].teams.find(x=>x[1]===p.eq);if(!r||!(DATA[p.t].rosters||{})[r[0]])return false;return !pls.some(z=>z.t===p.t&&z.eq===p.eq)};
   const name=canon(key)||names[0]||key;
   const tc=(n,c)=>Array.from({length:n},()=>`<span class="tc ${c}"></span>`).join('');
   const crestOf=()=>{for(const [t,id] of TID){const k=(CMAP[t]||{})[id]||(t==='p7'?id:null);if(k&&CR[k])return CR[k]}return null};
@@ -630,7 +632,7 @@ function vJugador(key){
   const st4=[[Gt,'Goles'],[Math.max(A,At),'Amarillas'],[R,'Rojas'],[M,'Figura']];
   let h=`<button class="back" data-plback>← Volver</button><div class="pf"><div class="pfh">${cimg?`<img class="pfc" src="${cimg}" alt="">`:`<span class="badge">${esc(ini(name))}</span>`}<div><div class="pfn">${esc(name)}</div><div class="pfw">${esc(where.join(' / '))}</div></div></div>
   <div class="pfs">${st4.map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('')}</div></div>`;
-  if(parts.length)h+=`<div class="pft">Partidos</div><div class="pfl">${parts.map(p=>`<div><div><div class="a">${esc(p.f)} · ${p.eq?'vs '+esc(p.riv):esc(p.riv)}</div><div class="b">${esc(DATA[p.t].name)}${p.res?' · '+p.res:''}</div></div><div class="ic">${'<i class="gl"></i>'.repeat(p.g)}${tc(p.ya,'y')}${tc(p.ro,'r')}${p.mvp?'★':''}</div></div>`).join('')}</div>`;
+  if(parts.length)h+=`<div class="pft">Partidos</div><div class="pfl">${parts.map(p=>`<div><div><div class="a">${esc(p.f)} · ${p.eq?(isEx(p)?'con '+esc(p.eq)+' <small class="exm">(ex equipo)</small> ':'')+'vs '+esc(p.riv):esc(p.riv)}</div><div class="b">${esc(DATA[p.t].name)}${p.res?' · '+p.res:''}</div></div><div class="ic">${'<i class="gl"></i>'.repeat(p.g)}${tc(p.ya,'y')}${tc(p.ro,'r')}${p.mvp?'★':''}</div></div>`).join('')}</div>`;
   const sv=sanc.filter(x=>!x.rest);
   if(sv.length)h+=`<div class="pft">Sanciones</div><div class="pfl">${sv.map(x=>`<div><div><div class="a"><span class="tc r"></span>Roja · ${esc(x.fecha||x.grp||'')}</div><div class="b">${susp(x)||(x.fechas+' fecha'+(x.fechas>1?'s':'')+' · '+esc(x.det))}</div></div></div>`).join('')}</div>`;
   if(Gt>G)h+=`<div class="pft">Goles</div><div class="pfl"><div><div><div class="a">${Gt} goles en el torneo</div><div class="b">${G?'Algunos partidos todavía no tienen los goleadores cargados':'Los partidos todavía no tienen los goleadores cargados'}</div></div></div></div>`;
@@ -743,7 +745,7 @@ function cardsOnly(m){const t=m.tar||{};if(!(t.h||[]).length&&!(t.a||[]).length)
   const side=k=>{const mp={},o=[];(t[k]||[]).forEach(([n,c])=>{const q=pk(n);if(!mp[q]){mp[q]={n,cs:[]};o.push(q)}mp[q].cs.push(c)});return `<div class="${k}">${o.map(q=>{const ic=mp[q].cs.map(c=>`<span class="tc ${c==='R'?'r':'y'}"></span>`).join('');return k==='a'?`<div class="cr">${plink(mp[q].n)}<span class="ics">${ic}</span></div>`:`<div class="cr"><span class="ics">${ic}</span>${plink(mp[q].n)}</div>`}).join('')||'<div class="mu">—</div>'}</div>`};
   return `<div class="det">${side('h')}${side('a')}</div>`}
 function matchCard(m){
-  const H=tm(m.h),A=tm(m.a),p=played(m),hw=p&&m.gh>m.ga,aw=p&&m.ga>m.gh;
+  const H=tm(m.hx||m.h),A=tm(m.ax||m.a),p=played(m),hw=p&&m.gh>m.ga,aw=p&&m.ga>m.gh;
   const D3=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
   const sd=m.date?(x=>D3[x.getDay()]+' '+x.getDate()+'/'+(x.getMonth()+1))(new Date(m.date+'T12:00')):'';
   const meta=[sd,m.time&&(m.time+' hs'),m.cancha&&m.cancha.replace(/^Cancha\s*/,'C')].filter(Boolean).join(' · ');
@@ -755,6 +757,7 @@ function matchCard(m){
   if(p&&m.mvp&&!/^no /i.test(m.mvp))pub.push(`<div class="mvp">⭐ Jugador/a del partido: ${plink(m.mvp)}</div>`);
   else if(p&&!m.mvp&&!m.wo)adm.push('<div class="mvp adm">⭐ Jugador/a del partido: <i>falta</i></div>');
   if(m.wo&&m.susp)pub.push(`<div class="mini"><b>Partido suspendido</b><br>Se dio por ganado, por eso no tiene goles, tarjetas ni jugador/a del partido.</div>`);else if(m.wo)pub.push(`<div class="mini"><b>No se jugó · W.O.</b><br>${esc(String(m.note||'').replace(/^W\.O\.:\s*/,''))}${m.note?'. ':''}Se dio por ganado, por eso no tiene goles, tarjetas ni jugador/a del partido.</div>`);
+  [['hx','h'],['ax','a']].forEach(([x,k])=>{if(m[x])pub.push(`<div class="mini">Jugó <b>${esc(tm(m[x]).n)}</b>. Después dejó el torneo: sus puntos y resultados pasaron a <b>${esc(tm(m[k]).n)}</b>.</div>`)});
   if(m.arb)pub.push(`<div class="mini">Árbitro: ${esc(m.arb)}</div>`);
   if(m.note&&!m.wo)adm.push(`<div class="note">⚠ ${esc(m.note)}</div>`);
   if(m.src)adm.push(`<div class="src">${esc(m.src)}</div>`);
@@ -763,7 +766,7 @@ function matchCard(m){
   const gh=p?gols(g.h):'',ga=p?gols(g.a):'';
   const cnt=k=>{const t=(m.tar||{})[k]||[],r=t.filter(x=>x[1]==='R').length,y=t.length-r;return `<div class="cs">${'<i class="y"></i>'.repeat(y)}${'<i></i>'.repeat(r)}</div>`};
   const gl=gh||ga?`<div class="gg"><div></div><div class="l">${gh}</div><div></div><div>${ga}</div><div></div></div>`:'';
-  return `<details class="m2"><summary>${meta?`<div class="mt">${esc(meta)}</div>`:''}<div class="rw">${cnt('h')}<div class="tt l ${hw?'win':''}"><b data-team="${H.id}">${esc(H.n)}</b>${badge(H.n,H.id)}</div><div class="sc2">${center}</div><div class="tt ${aw?'win':''}">${badge(A.n,A.id)}<b data-team="${A.id}">${esc(A.n)}</b></div>${cnt('a')}</div>${gl}${late?'<div class="pn2">Resultado a confirmar</div>':''}${has?'<div class="mm"></div>':''}</summary>${has?`<div class="dw">${pub.join('')}${adm.join('')}</div>`:''}</details>`;
+  return `<details class="m2"><summary>${meta?`<div class="mt">${esc(meta)}</div>`:''}<div class="rw">${cnt('h')}<div class="tt l ${hw?'win':''}"><b data-team="${m.h}">${esc(H.n)}</b>${badge(H.n,H.id)}</div><div class="sc2">${center}</div><div class="tt ${aw?'win':''}">${badge(A.n,A.id)}<b data-team="${m.a}">${esc(A.n)}</b></div>${cnt('a')}</div>${gl}${late?'<div class="pn2">Resultado a confirmar</div>':''}${has?'<div class="mm"></div>':''}</summary>${has?`<div class="dw">${pub.join('')}${adm.join('')}</div>`:''}</details>`;
 }
 function vFixture(){
   const d=D();let ms=d.matches.slice();
