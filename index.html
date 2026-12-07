@@ -448,7 +448,7 @@ function vHome(){
 const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 let IDX=null;
 function indice(){if(IDX)return IDX;IDX={eq:[],pl:{}};
-  T.forEach(t=>{const d=DATA[t],tn=id=>{const r=d.teams.find(x=>x[0]===id);return r?r[1]:''};
+  T.forEach(t=>{const d=DATA[t],tn=id=>{const r=d.teams.find(x=>x[0]===id);if(r)return r[1];const x=(d.exTeams||{})[id];return x?x.n:''};
     d.teams.forEach(([id,n])=>IDX.eq.push({t,id,n}));
     const put=(n,eq)=>{n=String(n).replace(/^\s*\d+'\s*/,'');const k=pk(n);if(!IDX.pl[k])IDX.pl[k]={k,t,eqs:new Set()};if(eq)IDX.pl[k].eqs.add(d.name+' · '+tn(eq))};
     Object.entries(d.rosters||{}).forEach(([id,r])=>r.p.forEach(p=>put(p,id)));
@@ -596,7 +596,7 @@ function vCal(){
   return h;
 }
 /* ===== Jugadores: se identifican por el nombre (sin tildes ni mayúsculas). ALIAS une nombres escritos distinto en las publicaciones. ===== */
-const ALIAS={'nico ragnes':'nicolas ragnes','matias ghiardi':'matias girardi','pablo cabrera':'pablo emir cabrera','ismael reyna':'ismael relma','valentin haver':'valentino haver','santiago vivas':'santino vivas','aldair aguirre':'adair aguirre','maxi candeliero':'maxi candelleros','brian comas':'braian comas','elias ventro':'elias venteo','juan sauballo':'juan saulballo','matias gre':'matias gree','ismael reina':'ismael relma','leonel suares':'leonel suarez','maxi candellero':'maxi candelleros','brahian inga':'braian inga','brian inga':'braian inga','cristhian arrascaetta':'cristhian arrascaeta','facundo marin':'facundo martin','nata guzman':'natanael guzman','victor veron':'victor beron','diego grec':'diego gre','brian mendoza':'braian mendoza','nahuel gonzales':'nahuel gonzalez','matias la maquina cabral':'matias cabral'};
+const ALIAS={'franco torrez':'franco daniel torrez','nata guzman':'natanael guzman','nico ragnes':'nicolas ragnes','matias ghiardi':'matias girardi','pablo cabrera':'pablo emir cabrera','ismael reyna':'ismael relma','valentin haver':'valentino haver','santiago vivas':'santino vivas','aldair aguirre':'adair aguirre','maxi candeliero':'maxi candelleros','brian comas':'braian comas','elias ventro':'elias venteo','juan sauballo':'juan saulballo','matias gre':'matias gree','ismael reina':'ismael relma','leonel suares':'leonel suarez','maxi candellero':'maxi candelleros','brahian inga':'braian inga','brian inga':'braian inga','cristhian arrascaetta':'cristhian arrascaeta','facundo marin':'facundo martin','nata guzman':'natanael guzman','victor veron':'victor beron','diego grec':'diego gre','brian mendoza':'braian mendoza','nahuel gonzales':'nahuel gonzalez','matias la maquina cabral':'matias cabral'};
 function pk(s){const s0=String(s||''),ix=s0.indexOf('|'),tg=ix<0?'':s0.slice(ix+1).trim().toLowerCase();const k=s0.slice(0,ix<0?s0.length:ix).replace(/^\s*\d+'\s*/,'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z\s]/g,' ').replace(/\s+/g,' ').trim();const b=ALIAS[k]||k;return tg?b+'#'+tg:b}
 /* Nombre único: manda el del plantel; si no hay plantel, la primera forma publicada */
 let CANON=null;
@@ -607,9 +607,9 @@ function canon(k){if(!CANON){CANON={};const put=n=>{const q=pk(n);if(!CANON[q])C
 function plink(n){const k=pk(n),mm=(String(n).match(/^\s*(\d+')\s*/)||[])[1];return `${mm?esc(mm)+' ':''}<span class="pl" data-pl="${esc(k)}">${esc(canon(k)||String(n).replace(/\|.*$/,''))}</span>`}
 function vJugador(key){
   const names=[],add=n=>{n=String(n).replace(/^\s*\d+'\s*/,'');if(!names.includes(n))names.push(n)};
-  const where=[],TID=[],addW=(t,eq)=>{const s=DATA[t].name+' · '+eq;if(eq&&!where.includes(s))where.push(s);const r=DATA[t].teams.find(x=>x[1]===eq);if(r&&!TID.some(z=>z[1]===r[0]))TID.push([t,r[0]])};
+  const where=[],TID=[],addW=(t,eq)=>{const s=DATA[t].name+' · '+eq;if(eq&&!where.includes(s))where.push(s);const r=DATA[t].teams.find(x=>x[1]===eq)||Object.entries(DATA[t].exTeams||{}).filter(([k,v])=>v.n===eq).map(([k,v])=>[k,v.n])[0];if(r&&!TID.some(z=>z[1]===r[0]))TID.push([t,r[0]])};
   const parts=[],sanc=[],acum=[],gl=[],pls=[];let G=0,A=0,R=0,M=0;
-  T.forEach(t=>{const d=DATA[t];const tn=id=>{const r=d.teams.find(x=>x[0]===id);return r?r[1]:(id||'')};
+  T.forEach(t=>{const d=DATA[t];const tn=id=>{const r=d.teams.find(x=>x[0]===id);if(r)return r[1];const x=(d.exTeams||{})[id];return x?x.n:(id||'')};
     Object.entries(d.rosters||{}).forEach(([id,r])=>r.p.forEach(p=>{if(pk(p)===key){add(p);addW(t,tn(id));pls.push({t,eq:tn(id),src:r.src})}}));
     d.matches.forEach(m=>{
       ['h','a'].forEach(s=>{const g=((m.gol||{})[s]||[]).filter(n=>pk(n)===key),c=((m.tar||{})[s]||[]).filter(x=>pk(x[0])===key);
@@ -623,7 +623,7 @@ function vJugador(key){
     ((d.amarillasAcum||{}).rows||[]).forEach(r=>{if(pk(r[0])===key){add(r[0]);addW(t,tn(r[1]));acum.push({t,eq:tn(r[1]),n:r[2],src:d.amarillasAcum.src})}});
     ((d.goleadores||{}).rows||[]).forEach(r=>{if(pk(r[0])===key){add(r[0]);addW(t,tn(r[1]));gl.push({t,eq:tn(r[1]),n:r[2],src:d.goleadores.src})}});
   });
-  const isEx=p=>{const r=DATA[p.t].teams.find(x=>x[1]===p.eq);if(!r||!(DATA[p.t].rosters||{})[r[0]])return false;return !pls.some(z=>z.t===p.t&&z.eq===p.eq)};
+  const isEx=p=>{const r=DATA[p.t].teams.find(x=>x[1]===p.eq);if(!r&&Object.values(DATA[p.t].exTeams||{}).some(v=>v.n===p.eq))return true;if(!r||!(DATA[p.t].rosters||{})[r[0]])return false;return !pls.some(z=>z.t===p.t&&z.eq===p.eq)};
   const name=canon(key)||names[0]||key;
   const tc=(n,c)=>Array.from({length:n},()=>`<span class="tc ${c}"></span>`).join('');
   const crestOf=()=>{for(const [t,id] of TID){const k=(CMAP[t]||{})[id]||(t==='p7'?id:null);if(k&&CR[k])return CR[k]}return null};
@@ -632,7 +632,7 @@ function vJugador(key){
   const st4=[[Gt,'Goles'],[Math.max(A,At),'Amarillas'],[R,'Rojas'],[M,'Figura']];
   let h=`<button class="back" data-plback>← Volver</button><div class="pf"><div class="pfh">${cimg?`<img class="pfc" src="${cimg}" alt="">`:`<span class="badge">${esc(ini(name))}</span>`}<div><div class="pfn">${esc(name)}</div><div class="pfw">${esc(where.join(' / '))}</div></div></div>
   <div class="pfs">${st4.map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('')}</div></div>`;
-  if(parts.length)h+=`<div class="pft">Partidos</div><div class="pfl">${parts.map(p=>`<div><div><div class="a">${esc(p.f)} · ${p.eq?(isEx(p)?'con '+esc(p.eq)+' <small class="exm">(ex equipo)</small> ':'')+'vs '+esc(p.riv):esc(p.riv)}</div><div class="b">${esc(DATA[p.t].name)}${p.res?' · '+p.res:''}</div></div><div class="ic">${'<i class="gl"></i>'.repeat(p.g)}${tc(p.ya,'y')}${tc(p.ro,'r')}${p.mvp?'★':''}</div></div>`).join('')}</div>`;
+  if(parts.length)h+=`<div class="pft">Partidos</div><div class="pfl">${parts.map(p=>`<div><div><div class="a">${esc(p.f)} · ${p.eq?(isEx(p)?'con '+esc(p.eq)+'<small class="exm">&nbsp;(ex equipo)&nbsp;</small>':'')+'vs '+esc(p.riv):esc(p.riv)}</div><div class="b">${esc(DATA[p.t].name)}${p.res?' · '+p.res:''}</div></div><div class="ic">${'<i class="gl"></i>'.repeat(p.g)}${tc(p.ya,'y')}${tc(p.ro,'r')}${p.mvp?'★':''}</div></div>`).join('')}</div>`;
   const sv=sanc.filter(x=>!x.rest);
   if(sv.length)h+=`<div class="pft">Sanciones</div><div class="pfl">${sv.map(x=>`<div><div><div class="a"><span class="tc r"></span>Roja · ${esc(x.fecha||x.grp||'')}</div><div class="b">${susp(x)||(x.fechas+' fecha'+(x.fechas>1?'s':'')+' · '+esc(x.det))}</div></div></div>`).join('')}</div>`;
   if(Gt>G)h+=`<div class="pft">Goles</div><div class="pfl"><div><div><div class="a">${Gt} goles en el torneo</div><div class="b">${G?'Algunos partidos todavía no tienen los goleadores cargados':'Los partidos todavía no tienen los goleadores cargados'}</div></div></div></div>`;
