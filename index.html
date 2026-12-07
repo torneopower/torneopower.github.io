@@ -490,11 +490,11 @@ function vPos(){
 function golesMap(d){const P={},add=(n,e,c,pv)=>{n=String(n).replace(/^\s*\d+'\s*/,'');const k=pk(n);P[k]=P[k]||{n,e,c:0};if(!P[k].e&&e)P[k].e=e;P[k].c+=c;if(pv!=null)P[k].prov=pv};
   const gb=d.goleadores||{},hg=+gb.hasta||0,bk=new Set((gb.rows||[]).map(r=>pk(r[0])));
   (gb.rows||[]).forEach(r=>{const pv=ADMIN&&r[3]!=null;add(r[0],r[1],+(pv?r[3]:r[2])||0,pv?(+r[2]||0):null)});
-  d.matches.forEach(m=>['h','a'].forEach(k=>((m.gol||{})[k]||[]).forEach(n=>{if(fnumM(m)<=hg&&bk.has(pk(String(n).replace(/^\s*\d+'\s*/,''))))return;add(n,m[k+'x']||m[k],1)})));
+  d.matches.forEach(m=>['h','a'].forEach(k=>((m.gol||{})[k]||[]).forEach(n=>{if(fnumM(m)<=hg&&bk.has(pk(String(n).replace(/^\s*\d+'\s*/,''))))return;if(m[k+'x'])return;add(n,m[k+'x']||m[k],1)})));
   return P}
 function amarMap(d){const P={},ab=d.amarillasAcum||{},ha=+ab.hasta||0,add=(n,e,c)=>{const k=pk(n);P[k]=P[k]||{n,e,c:0};if(!P[k].e&&e)P[k].e=e;P[k].c+=c};
   (ab.rows||[]).forEach(r=>add(r[0],r[1],+r[2]||0));
-  d.matches.filter(m=>fnumM(m)>ha).forEach(m=>['h','a'].forEach(k=>((m.tar||{})[k]||[]).forEach(([n,c])=>{if(c!=='R')add(n,m[k+'x']||m[k],1)})));
+  d.matches.filter(m=>fnumM(m)>ha).forEach(m=>['h','a'].forEach(k=>((m.tar||{})[k]||[]).forEach(([n,c])=>{if(c!=='R'&&!m[k+'x'])add(n,m[k],1)})));
   return P}
 function teamGoals(id){return Object.values(golesMap(D())).filter(x=>x.e===id&&x.c>0).sort((a,b)=>b.c-a.c||a.n.localeCompare(b.n))}
 function teamYellows(id){return Object.values(amarMap(D())).filter(x=>x.e===id&&x.c>0).sort((a,b)=>b.c-a.c||a.n.localeCompare(b.n))}
