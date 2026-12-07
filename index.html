@@ -452,7 +452,7 @@ function indice(){if(IDX)return IDX;IDX={eq:[],pl:{}};
     d.teams.forEach(([id,n])=>IDX.eq.push({t,id,n}));
     const put=(n,eq)=>{n=String(n).replace(/^\s*\d+'\s*/,'');const k=pk(n);if(!IDX.pl[k])IDX.pl[k]={k,t,eqs:new Set()};if(eq)IDX.pl[k].eqs.add(d.name+' · '+tn(eq))};
     Object.entries(d.rosters||{}).forEach(([id,r])=>r.p.forEach(p=>put(p,id)));
-    d.matches.forEach(m=>['h','a'].forEach(k=>{((m.gol||{})[k]||[]).forEach(n=>put(n,m[k]));((m.tar||{})[k]||[]).forEach(x=>put(x[0],m[k]))}));
+    d.matches.forEach(m=>['h','a'].forEach(k=>{((m.gol||{})[k]||[]).forEach(n=>put(n,m[k+'x']||m[k]));((m.tar||{})[k]||[]).forEach(x=>put(x[0],m[k+'x']||m[k]))}));
     ((d.goleadores||{}).rows||[]).forEach(r=>put(r[0],r[1]));((d.amarillasAcum||{}).rows||[]).forEach(r=>put(r[0],r[1]));(d.sanciones||[]).forEach(x=>put(x.n,x.eq))});
   return IDX}
 function buscar(q){q=norm(q).trim();if(q.length<2)return'';const I=indice(),w=q.split(/\s+/),ok=s=>w.every(x=>norm(s).includes(x));
@@ -490,7 +490,7 @@ function vPos(){
 function golesMap(d){const P={},add=(n,e,c,pv)=>{n=String(n).replace(/^\s*\d+'\s*/,'');const k=pk(n);P[k]=P[k]||{n,e,c:0};if(!P[k].e&&e)P[k].e=e;P[k].c+=c;if(pv!=null)P[k].prov=pv};
   const gb=d.goleadores||{},hg=+gb.hasta||0,bk=new Set((gb.rows||[]).map(r=>pk(r[0])));
   (gb.rows||[]).forEach(r=>{const pv=ADMIN&&r[3]!=null;add(r[0],r[1],+(pv?r[3]:r[2])||0,pv?(+r[2]||0):null)});
-  d.matches.forEach(m=>['h','a'].forEach(k=>((m.gol||{})[k]||[]).forEach(n=>{if(fnumM(m)<=hg&&bk.has(pk(String(n).replace(/^\s*\d+'\s*/,''))))return;if(m[k+'x'])return;add(n,m[k+'x']||m[k],1)})));
+  d.matches.forEach(m=>['h','a'].forEach(k=>((m.gol||{})[k]||[]).forEach(n=>{if(fnumM(m)<=hg&&bk.has(pk(String(n).replace(/^\s*\d+'\s*/,''))))return;add(n,m[k+'x']||m[k],1)})));
   return P}
 function amarMap(d){const P={},ab=d.amarillasAcum||{},ha=+ab.hasta||0,add=(n,e,c)=>{const k=pk(n);P[k]=P[k]||{n,e,c:0};if(!P[k].e&&e)P[k].e=e;P[k].c+=c};
   (ab.rows||[]).forEach(r=>add(r[0],r[1],+r[2]||0));
@@ -550,10 +550,10 @@ function vEquipos(){
 function fnumM(m){const r=String(m.f||'').match(/(\d+)/);return r?+r[1]:0}
 function vGol(){
   const d=D(),P=golesMap(d);
-  const L=Object.values(P).map(x=>({...x,g:x.c})).filter(x=>x.g>0&&inZg(x.e)).sort((a,b)=>b.g-a.g||canon(pk(a.n)).localeCompare(canon(pk(b.n))));
+  const L=Object.values(P).map(x=>({...x,g:x.c})).filter(x=>x.g>0&&inZg(x.e)&&!((d.exTeams||{})[x.e]&&!d.teams.some(([id])=>((d.rosters||{})[id]||{p:[]}).p.some(p=>pk(p)===pk(x.n))))).sort((a,b)=>b.g-a.g||canon(pk(a.n)).localeCompare(canon(pk(b.n))));
   if(!L.length)return zgChips()+'<div class="fempty">Todavía no hay goleadores.</div>';
   let pos=0,last=null,exN=0;
-  const tb=`<table><tr><th>#</th><th class="eq">Jugador</th><th class="eq">Equipo</th><th>Goles</th></tr>${L.map((x,i)=>{if(x.g!==last){pos=i+1;last=x.g}return `<tr><td>${pos}</td><td class="eq">${plink(x.n)}${x.prov!=null?`<span class="provt">pendiente · confirmado: ${x.prov}</span>`:''}</td><td class="eq" data-team="${x.e}">${(()=>{const k=pk(x.n),R=d.rosters||{},cur=Object.keys(R).find(id=>R[id].p.some(p=>pk(p)===k));if(cur&&cur!==x.e){exN++;return esc(tm(cur).n)+' <small class="exm">*</small>'}if(!cur&&R[x.e])return esc(tm(x.e).n)+' <small class="exm">(ex)</small>';return esc(tm(x.e).n)})()}</td><td class="pts">${x.g}</td></tr>`}).join('')}</table>`;
+  const tb=`<table><tr><th>#</th><th class="eq">Jugador</th><th class="eq">Equipo</th><th>Goles</th></tr>${L.map((x,i)=>{if(x.g!==last){pos=i+1;last=x.g}return `<tr><td>${pos}</td><td class="eq">${plink(x.n)}${x.prov!=null?`<span class="provt">pendiente · confirmado: ${x.prov}</span>`:''}</td><td class="eq" data-team="${x.e}">${(()=>{const k=pk(x.n),R=d.rosters||{},cur=d.teams.map(t=>t[0]).find(id=>R[id]&&R[id].p.some(p=>pk(p)===k));if(cur&&cur!==x.e){exN++;return esc(tm(cur).n)+' <small class="exm">*</small>'}if(!cur&&R[x.e])return esc(tm(x.e).n)+' <small class="exm">(ex)</small>';return esc(tm(x.e).n)})()}</td><td class="pts">${x.g}</td></tr>`}).join('')}</table>`;
   return zgChips()+tb+(exN?'<div class="src" style="text-align:left;margin-top:8px"><span class="exm">*</span> Tiene goles con otro equipo (el detalle está en su perfil).</div>':'');
 }
 function vFalta(){
@@ -596,7 +596,7 @@ function vCal(){
   return h;
 }
 /* ===== Jugadores: se identifican por el nombre (sin tildes ni mayúsculas). ALIAS une nombres escritos distinto en las publicaciones. ===== */
-const ALIAS={'franco torrez':'franco daniel torrez','nata guzman':'natanael guzman','nico ragnes':'nicolas ragnes','matias ghiardi':'matias girardi','pablo cabrera':'pablo emir cabrera','ismael reyna':'ismael relma','valentin haver':'valentino haver','santiago vivas':'santino vivas','aldair aguirre':'adair aguirre','maxi candeliero':'maxi candelleros','brian comas':'braian comas','elias ventro':'elias venteo','juan sauballo':'juan saulballo','matias gre':'matias gree','ismael reina':'ismael relma','leonel suares':'leonel suarez','maxi candellero':'maxi candelleros','brahian inga':'braian inga','brian inga':'braian inga','cristhian arrascaetta':'cristhian arrascaeta','facundo marin':'facundo martin','nata guzman':'natanael guzman','victor veron':'victor beron','diego grec':'diego gre','brian mendoza':'braian mendoza','nahuel gonzales':'nahuel gonzalez','matias la maquina cabral':'matias cabral'};
+const ALIAS={'franco torrez':'franco daniel torrez','nata guzman':'natanael guzman','nico ragnes':'nicolas ragnes','matias ghiardi':'matias girardi','pablo cabrera':'pablo emir cabrera','ismael reyna':'ismael relma','valentin haver':'valentino haver','santiago vivas':'santino vivas','aldair aguirre':'adair aguirre','maxi candeliero':'maxi candelleros','brian comas':'braian comas','elias ventro':'elias venteo','juan sauballo':'juan manuel sampallo','juan saulballo':'juan manuel sampallo','matias gre':'matias gree','ismael reina':'ismael relma','leonel suares':'leonel suarez','maxi candellero':'maxi candelleros','brahian inga':'braian inga','brian inga':'braian inga','cristhian arrascaetta':'cristhian arrascaeta','facundo marin':'facundo martin','nata guzman':'natanael guzman','victor veron':'victor beron','diego grec':'diego gre','brian mendoza':'braian mendoza','nahuel gonzales':'nahuel gonzalez','matias la maquina cabral':'matias cabral'};
 function pk(s){const s0=String(s||''),ix=s0.indexOf('|'),tg=ix<0?'':s0.slice(ix+1).trim().toLowerCase();const k=s0.slice(0,ix<0?s0.length:ix).replace(/^\s*\d+'\s*/,'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z\s]/g,' ').replace(/\s+/g,' ').trim();const b=ALIAS[k]||k;return tg?b+'#'+tg:b}
 /* Nombre único: manda el del plantel; si no hay plantel, la primera forma publicada */
 let CANON=null;
@@ -614,7 +614,7 @@ function vJugador(key){
     d.matches.forEach(m=>{
       ['h','a'].forEach(s=>{const g=((m.gol||{})[s]||[]).filter(n=>pk(n)===key),c=((m.tar||{})[s]||[]).filter(x=>pk(x[0])===key);
         if(!g.length&&!c.length)return;
-        g.forEach(add);c.forEach(x=>add(x[0]));addW(t,tn(m[s]));
+        g.forEach(add);c.forEach(x=>add(x[0]));addW(t,tn(m[s+'x']||m[s]));
         const ya=c.filter(x=>x[1]!=='R').length,ro=c.length-ya;G+=g.length;A+=ya;R+=ro;
         parts.push({t,f:m.f,eq:tn(m[s+'x']||m[s]),riv:tn(s==='h'?(m.ax||m.a):(m.hx||m.h)),res:played(m)?(s==='h'?m.gh+'-'+m.ga:m.ga+'-'+m.gh):'',g:g.length,ya,ro})});
       if(m.mvp&&!/^no /i.test(m.mvp)&&pk(m.mvp)===key){M++;add(m.mvp);parts.push({t,f:m.f,eq:'',riv:tn(m.h)+' vs '+tn(m.a),res:'',g:0,ya:0,ro:0,mvp:1})}
