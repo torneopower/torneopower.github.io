@@ -638,7 +638,7 @@ function vJugador(key){
   return h;
 }
 /* Suspensión: fn = fecha de la roja, cumple = fechas que no puede jugar, paga = fechas que puede pagar para jugar */
-function susp(x){if(!x.fn||x.rest)return'';const out=[],pay=[];for(let i=1;i<=(x.cumple||0);i++)out.push(x.fn+i);for(let i=1;i<=(x.paga||0);i++)pay.push(x.fn+(x.cumple||0)+i);
+function susp(x){if(!x.fn||x.rest)return'';if(x.todo)return'No puede jugar más en el campeonato';const out=[],pay=[];for(let i=1;i<=(x.cumple||0);i++)out.push(x.fn+i);for(let i=1;i<=(x.paga||0);i++)pay.push(x.fn+(x.cumple||0)+i);
   const back=x.fn+(x.cumple||0)+(x.paga||0)+1;let s='';
   if(out.length)s+=`No puede jugar la${out.length>1?'s':''} fecha${out.length>1?'s':''} ${out.join(' y ')}`;
   if(pay.length)s+=`${s?' · ':''}Fecha ${pay.join(' y ')}: juega solo si paga`;
@@ -657,12 +657,12 @@ function vTar(){
   if(nextK){
     const L=S.map(x=>({x,s:status(x)})).filter(o=>o.s);
     h+=`<div class="fh2"><b>No pueden jugar · ${esc(nextK)}</b><span></span></div>`;
-    h+=L.length?L.map(({x,s})=>`<div class="sx"><span class="tc r"></span><div class="sxn">${plink(x.n)}<small>${x.eq?esc(tm(x.eq).n)+' · ':''}Roja en ${esc(x.fecha||('Fecha '+x.fn))} · ${s.i}.ª de ${s.of}</small></div>${s.t==='pay'?'<span class="pay">Puede pagar</span>':''}</div>`).join(''):'<div class="fempty">No hay suspendidos para esta fecha.</div>';
+    h+=L.length?L.map(({x,s})=>`<div class="sx"><span class="tc r"></span><div class="sxn">${plink(x.n)}<small>${x.eq?esc(tm(x.eq).n)+' · ':''}Roja en ${esc(x.fecha||('Fecha '+x.fn))} · ${x.todo?'todo el campeonato':s.i+'.ª de '+s.of}</small></div>${s.t==='pay'?'<span class="pay">Puede pagar</span>':''}</div>`).join(''):'<div class="fempty">No hay suspendidos para esta fecha.</div>';
   }
   // Rojas del torneo (una vez cada una)
   const R=S.slice().sort((a,b)=>(a.fn||0)-(b.fn||0));
   h+=`<div style="height:18px"></div><div class="fh2"><b>Rojas del torneo</b><span>${R.length}</span></div>`;
-  h+=R.length?R.map(x=>`<div class="sx"><span class="tc r"></span><div class="sxn">${plink(x.n)}<small>${x.eq?esc(tm(x.eq).n)+' · ':''}${esc(x.fecha||('Fecha '+x.fn))} · ${x.fechas} fecha${x.fechas>1?'s':''} · ${esc(x.det)}${susp(x)?' · '+esc(susp(x).replace(/^.*· /,'')):''}</small></div></div>`).join(''):'<div class="fempty">No hay rojas en el torneo.</div>';
+  h+=R.length?R.map(x=>`<div class="sx"><span class="tc r"></span><div class="sxn">${plink(x.n)}<small>${x.eq?esc(tm(x.eq).n)+' · ':''}${esc(x.fecha||('Fecha '+x.fn))} · ${x.todo?'todo el campeonato':x.fechas+' fecha'+(x.fechas>1?'s':'')} · ${esc(x.det)}${susp(x)?' · '+esc(susp(x).replace(/^.*· /,'')):''}</small></div></div>`).join(''):'<div class="fempty">No hay rojas en el torneo.</div>';
   // Amarillas por equipo (acumuladas)
   const T2={},ab=d.amarillasAcum||{};
   Object.entries(amarMap(d)).forEach(([q,x])=>{if(!x.c)return;T2[x.e]=T2[x.e]||{};T2[x.e][q]={n:x.n,c:x.c}});
