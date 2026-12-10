@@ -503,7 +503,7 @@ function teamReds(id){const d=D(),out=[],seen=new Set();
   d.matches.forEach(m=>['h','a'].forEach(k=>{if(m[k]!==id)return;((m.tar||{})[k]||[]).forEach(([n,c])=>{if(c!=='R')return;const key=pk(n)+'|'+m.f;if(!seen.has(key)){seen.add(key);out.push({n,f:m.f,det:''})}})}));
   return out}
 function teamExtraPlayers(id,roster){const d=D(),have=new Set((roster||[]).map(pk)),ex={},put=n=>{n=String(n).replace(/^\s*\d+'\s*/,'');const k=pk(n);if(!have.has(k)&&!ex[k])ex[k]=n};
-  d.matches.forEach(m=>['h','a'].forEach(k=>{if(m[k]!==id)return;((m.gol||{})[k]||[]).forEach(put);((m.tar||{})[k]||[]).forEach(x=>put(x[0]))}));
+  d.matches.forEach(m=>['h','a'].forEach(k=>{if(m[k]!==id||m[k+'x'])return;((m.gol||{})[k]||[]).forEach(put);((m.tar||{})[k]||[]).forEach(x=>put(x[0]))}));
   ((d.goleadores||{}).rows||[]).filter(r=>r[1]===id).forEach(r=>put(r[0]));((d.amarillasAcum||{}).rows||[]).filter(r=>r[1]===id).forEach(r=>put(r[0]));
   (d.sanciones||[]).filter(x=>x.eq===id).forEach(x=>put(x.n));
   return Object.values(ex)}
