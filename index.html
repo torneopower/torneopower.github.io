@@ -515,7 +515,7 @@ function teamStats(id){const d=D(),t=tm(id);
   const next=ms.filter(m=>!played(m)).sort((a,b)=>fnumM(a)-fnumM(b))[0];const maxJ=Math.max(0,...pl.map(fnumM));
   let h='<div class="tsx">';
   if(r&&jug&&!r.dq)h+=`<div class="tsr"><span class="lbl">Posición</span><span><span class="posn">${i+1}.º</span>${d.zonas&&t.z?' · '+esc(d.zonas[t.z]):''}</span></div><div class="tsr"><span class="lbl">Números</span><span>${r.pts} pts · ${r.pj} PJ · ${r.g} G · ${r.e} E · ${r.p} P · goles ${r.gf}-${r.gc} (${r.dg>0?'+':''}${r.dg})</span></div>`;
-  else if(r&&r.dq)h+=`<div class="tsr"><span class="lbl">Posición</span><span>Descalificado · figura último y con 0 en la tabla</span></div>`;
+  else if(r&&r.dq)h+=`<div class="tsr"><span class="lbl">Posición</span><span>${r.baja?'No juega más':'Descalificado'} · figura último y con 0 en la tabla</span></div>`;
   else h+=`<div class="tsr"><span class="lbl">Posición</span><span class="mut2">Aparece cuando haya partidos jugados</span></div>`;
   if(forma.length)h+=`<div class="tsr"><span class="lbl">Últimos partidos</span>${forma.map(x=>`<span class="fm ${x}">${x}</span>`).join('')}</div>`;
   if(next){const rv=tm(next.h===id?next.a:next.h);const D7=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];const dd=next.date?(x=>D7[x.getDay()]+' '+x.getDate()+'/'+(x.getMonth()+1))(new Date(next.date+'T12:00')):'';
@@ -790,6 +790,7 @@ function vFixture(){
   const np=g.filter(played).length;
   const info=[g.length?'':days.join(' y '),g.length?`${np} de ${g.length} jugados`:''].filter(Boolean).join(' · ');
   h+=`<div class="fh2" data-fk="${esc(cur)}"><b>${esc(cur)}</b><span>${esc(info)}</span></div>`;
+  if(d.libres&&d.libres[cur])h+=`<div class="eqf2">Fecha libre: <b data-team="${d.libres[cur]}">${esc(tm(d.libres[cur]).n)}</b></div>`;
   if(d.equipoFecha&&d.equipoFecha[cur])h+=`<div class="eqf2">🏆 Equipo de la fecha: <b data-team="${d.equipoFecha[cur]}">${esc(tm(d.equipoFecha[cur]).n)}</b></div>`
   else if(np&&ADMIN)h+=`<div class="eqf2 adm">🏆 Equipo de la fecha: <i>a definir</i></div>`;
   if(d.jugadorFecha&&d.jugadorFecha[cur]){const j=d.jugadorFecha[cur];h+=`<div class="eqf2">⭐ Jugador de la fecha: <b>${esc(j[0])}</b> · <span data-team="${j[1]}">${esc(tm(j[1]).n)}</span></div>`};
