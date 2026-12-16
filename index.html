@@ -470,6 +470,7 @@ function computeTable(ids){
   const d=D(),r={};ids.forEach(i=>r[i]={id:i,pj:0,g:0,e:0,p:0,gf:0,gc:0});
   d.matches.filter(played).forEach(m=>{if(!r[m.h]||!r[m.a])return;const H=r[m.h],A=r[m.a];H.pj++;A.pj++;H.gf+=m.gh;H.gc+=m.ga;A.gf+=m.ga;A.gc+=m.gh;
     if(m.gh>m.ga){H.g++;A.p++}else if(m.gh<m.ga){A.g++;H.p++}else{H.e++;A.e++}});
+  Object.values(d.pjSuma||{}).flat().forEach(i=>{if(r[i])r[i].pj++});
   const dq=(d.descalificados||[]).concat(d.bajas||[]);dq.forEach(i=>{if(r[i])Object.assign(r[i],{pj:0,g:0,e:0,p:0,gf:0,gc:0,dq:true,baja:(d.bajas||[]).includes(i)})});
   return Object.values(r).map(x=>({...x,pts:x.g*3+x.e,dg:x.gf-x.gc})).sort((a,b)=>(a.dq?1:0)-(b.dq?1:0)||b.pts-a.pts||b.dg-a.dg||b.gf-a.gf||((D().orden||[]).indexOf(a.id)-(D().orden||[]).indexOf(b.id))||tm(a.id).n.localeCompare(tm(b.id).n));
 }
