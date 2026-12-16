@@ -652,7 +652,8 @@ function vTar(){
   const groups={};d.matches.forEach(m=>(groups[m.f]=groups[m.f]||[]).push(m));
   (d.proximas||[]).forEach(([f])=>{if(!groups[f])groups[f]=[]});
   const keys=Object.keys(groups);
-  const nextK=keys.find(k=>!groups[k].length||groups[k].some(m=>!played(m)&&!isLate(m)));
+  const ult=Math.max(0,...d.matches.filter(played).map(m=>fnum(m.f)||0)); // un partido viejo sin día no frena la lista: se mira desde la última fecha jugada
+  const nextK=keys.find(k=>(fnum(k)||99)>=ult&&(!groups[k].length||groups[k].some(m=>!played(m)&&!isLate(m))));
   const N=nextK?fnum(nextK):null;
   const status=x=>{if(!x.fn||!N)return null;const c=x.cumple||0,p=x.paga||0;if(N>x.fn&&N<=x.fn+c)return{t:'out',i:N-x.fn,of:c+p};if(N>x.fn+c&&N<=x.fn+c+p)return{t:'pay',i:N-x.fn,of:c+p};return null};
   let h=zgChips();
