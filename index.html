@@ -468,7 +468,7 @@ document.addEventListener('click',e=>{const it=e.target.closest('.qi');if(!it)re
 
 function computeTable(ids){
   const d=D(),r={};ids.forEach(i=>r[i]={id:i,pj:0,g:0,e:0,p:0,gf:0,gc:0});
-  d.matches.filter(played).forEach(m=>{if(!r[m.h]||!r[m.a])return;const H=r[m.h],A=r[m.a];H.pj++;A.pj++;H.gf+=m.gh;H.gc+=m.ga;A.gf+=m.ga;A.gc+=m.gh;
+  d.matches.filter(m=>played(m)&&!FASES[m.f]).forEach(m=>{if(!r[m.h]||!r[m.a])return;const H=r[m.h],A=r[m.a];H.pj++;A.pj++;H.gf+=m.gh;H.gc+=m.ga;A.gf+=m.ga;A.gc+=m.gh;
     if(m.gh>m.ga){H.g++;A.p++}else if(m.gh<m.ga){A.g++;H.p++}else{H.e++;A.e++}});
   Object.values(d.pjSuma||{}).flat().forEach(i=>{if(r[i])r[i].pj++});
   const dq=(d.descalificados||[]).concat(d.bajas||[]);dq.forEach(i=>{if(r[i])Object.assign(r[i],{pj:0,g:0,e:0,p:0,gf:0,gc:0,dq:true,baja:(d.bajas||[]).includes(i)})});
@@ -548,7 +548,10 @@ function vEquipos(){
   if(d.zonaNota)h+=`<div class="note" style="text-align:left">⚠ ${esc(d.zonaNota)}</div>`;
   return h;
 }
-function fnumM(m){const r=String(m.f||'').match(/(\d+)/);return r?+r[1]:0}
+/* Cruces: van después de la fecha 10 y no suman en la tabla */
+const FASES={'Fase previa':11,'Cuartos':12,'Semifinales':13,'Final':14};
+const nfec=i=>{const D11=D().teams.some(t=>t[0]==='bandatiti')&&!D().zonas,k=D11&&Object.keys(FASES).find(k=>FASES[k]===i);return k?k.toLowerCase():'fecha '+i};
+function fnumM(m){if(FASES[m.f])return FASES[m.f];const r=String(m.f||'').match(/(\d+)/);return r?+r[1]:0}
 function vGol(){
   const d=D(),P=golesMap(d);
   const L=Object.values(P).map(x=>({...x,g:x.c})).filter(x=>x.g>0&&inZg(x.e)&&!((d.exTeams||{})[x.e]&&!d.teams.some(([id])=>((d.rosters||{})[id]||{p:[]}).p.some(p=>pk(p)===pk(x.n))))).sort((a,b)=>b.g-a.g||canon(pk(a.n)).localeCompare(canon(pk(b.n))));
@@ -642,13 +645,13 @@ function vJugador(key){
 }
 /* Suspensión: fn = fecha de la roja, cumple = fechas que no puede jugar, paga = fechas que puede pagar para jugar */
 function susp(x){if(!x.fn||x.rest)return'';if(x.todo)return'No puede jugar más en el campeonato';const out=[],pay=[];for(let i=1;i<=(x.cumple||0);i++)out.push(x.fn+i);for(let i=1;i<=(x.paga||0);i++)pay.push(x.fn+(x.cumple||0)+i);
-  const back=x.fn+(x.cumple||0)+(x.paga||0)+1;let s='';
-  if(out.length)s+=`No puede jugar la${out.length>1?'s':''} fecha${out.length>1?'s':''} ${out.join(' y ')}`;
-  if(pay.length)s+=`${s?' · ':''}Fecha ${pay.join(' y ')}: juega solo si paga`;
-  return s+` · Vuelve${pay.length?' sin pagar':''} en la fecha ${back}`}
+  let back=x.fn+(x.cumple||0)+(x.paga||0)+1;if(nfec(back)==='fase previa')back=12;let s='';
+  if(out.length)s+=`No puede jugar: ${out.map(nfec).join(' y ')}`;
+  if(pay.length)s+=`${s?' · ':''}Juega solo si paga: ${pay.map(nfec).join(' y ')}`;
+  return s+(back>14?'':` · Vuelve${pay.length?' sin pagar':''} en ${/^(fecha|fase|final)/.test(nfec(back))?'la ':''}${nfec(back)}`)}
 function vTar(){
   const d=D();const S=(d.sanciones||[]).filter(x=>!x.rest&&(!x.eq||inZg(x.eq)));
-  const fnum=f=>{const r=String(f).match(/Fecha (\d+)/);return r?+r[1]:null};
+  const fnum=f=>{if(FASES[f])return FASES[f];const r=String(f).match(/Fecha (\d+)/);return r?+r[1]:null};
   const isLate=m=>m.date&&new Date(m.date+'T23:59')<new Date();
   const groups={};d.matches.forEach(m=>(groups[m.f]=groups[m.f]||[]).push(m));
   (d.proximas||[]).forEach(([f])=>{if(!groups[f])groups[f]=[]});
